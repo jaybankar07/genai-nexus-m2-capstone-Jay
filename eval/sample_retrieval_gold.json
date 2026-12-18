@@ -1,0 +1,11 @@
+{
+ "_note": "Retrieval-only gold for the 8 answerable pack sample questions: strings that must be present in the evidence handed to the LLM. Derived from the pack's own 'why' fields and the PDFs.",
+ "S01": ["Rs 1,25,000", "In week 3 or week 4"],
+ "S02": ["at least 80% attendance"],
+ "S03": ["photocopy of an answer script Rs 500"],
+ "S04": ["at least 160 credits"],
+ "S05": ["at least 24 out of 60"],
+ "S06": ["9:30 AM to 12:30 PM"],
+ "S07": ["Rs 100 per day"],
+ "S08": ["percentage = (CGPA - 0.5) x 10"]
+}
