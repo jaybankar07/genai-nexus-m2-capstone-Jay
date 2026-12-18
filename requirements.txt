@@ -1,0 +1,12 @@
+# Python 3.10 or newer.  Install with:  pip install -r requirements.txt
+# Versions below are the ones the non-model parts were tested with (Python 3.13).
+google-genai==3.11.0
+pymupdf==2.2
+rank-bm25==0.2.2
+numpy>=2.0
+pydantic==2.13.5
+python-dotenv==1.2.3
+# not exercised in the build sandbox (model download blocked there): pin to the version pip resolves for you
+sentence-transformers>=3.0
+# development only
+pytest==9.1.1
