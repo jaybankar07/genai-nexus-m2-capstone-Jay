@@ -1,6 +1,6 @@
 # Campus Student Help Desk (GenAI Nexus, Module 2 capstone)
 
-[![CI](https://github.com/jaybankar07/genai-nexus-m2-capstone-Jay/actions/workflows/ci.yml/badge.svg)](https://github.com/jaybankar07/genai-nexus-m2-capstone-Jay/actions/workflows/ci.yml)
+[![CI]([![CI](https://github.com/jaybankar07/genai-nexus-m2-capstone-Jay/actions/workflows/ci.yml/badge.svg)](https://github.com/jaybankar07/genai-nexus-m2-capstone-Jay/actions/workflows/ci.yml))
 
 A terminal RAG assistant for the fictional **Northfield Institute of Technology (NFIT)**. It answers student
 questions only from the supplied PDFs, cites the document and PDF page, prefers newer circulars where they
