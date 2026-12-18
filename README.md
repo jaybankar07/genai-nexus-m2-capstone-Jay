@@ -2,15 +2,16 @@
 
 [![CI](https://github.com/jaybankar07/genai-nexus-m2-capstone-Jay/actions/workflows/ci.yml/badge.svg)](https://github.com/jaybankar07/genai-nexus-m2-capstone-Jay/actions/workflows/ci.yml)
 
+> **CI note:** The green CI badge covers **10 of the 38 tests** (the `data/`-independent unit tests), because `data/` is git-ignored. All **38** tests pass locally with `data/` present.
+
 A terminal RAG assistant for the fictional **Northfield Institute of Technology (NFIT)**. It answers student
 questions only from the supplied PDFs, cites the document and PDF page, prefers newer circulars where they
 replace older clauses, and says "I don't know" when the documents do not support an answer.
 
-> **Status.** Everything except the live Gemini call and the sentence-transformer embeddings was built and tested
-> in a sandbox that could not reach `generativelanguage.googleapis.com` or `huggingface.co`. Those two parts are
-> implemented but **have not been run end-to-end**; see [Known limitations](#16-known-limitations) and
-> `eval/experiments.md` for exactly what was and was not measured. Run the commands in section 13 once on your
-> machine before the demo.
+> **Status.** Tested end-to-end locally with `all-MiniLM-L6-v2` hybrid retrieval and Gemini (`gemini-3.5-flash-lite`):
+> **50.0 / 50** on `data/score.py` (10 sample questions), **8/8** correct and **2/2** declines on `eval/test_set.json`,
+> and **38/38** offline `pytest` tests passing. See [Actual experimental results](#15-actual-experimental-results) and
+> `eval/experiments.md` for all measured numbers and caveats.
 
 ## 1. Overview and 2. Problem
 Students ask about attendance, fees, refunds, exams and re-evaluation. The answers are spread over four documents,
@@ -125,7 +126,7 @@ Metrics are plain k/n counts: hit@K, evidence complete, answer correct, citation
 Service errors (e.g. no API key) get no credit. Answer matching is string-based like `score.py`, so it can mark a correct paraphrase wrong: read the printed answers too.
 
 ## 15. Actual experimental results
-Measured (BM25 only; see `eval/experiments.md` for tables, commands and caveats):
+Measured (sandbox BM25 + local hybrid/Gemini; see `eval/experiments.md` for tables, commands and caveats):
 * structure-aware chunking keeps **3/3** tables whole vs **2/3** for fixed-size; retrieval metrics were equal on this small corpus, so no accuracy gain is claimed for it.
 * cross-reference expansion: evidence-complete **15/16 -> 16/16** (one question; possible over-fitting, flagged).
 * BM25 tuning and bigrams: no effect (negative result).
@@ -138,8 +139,7 @@ Measured (BM25 only; see `eval/experiments.md` for tables, commands and caveats)
 * Unit tests: 38 passing (fake LLM and encoder, so they test the logic, not answer quality).
 
 ## 16. Known limitations
-* Gemini and embedding code paths were never run against the real services here. Expect to adjust `GEMINI_MODEL`, and calibrate `SEMANTIC_MIN_COSINE` (a guess).
-* Arithmetic (late fee, refund amount, CGPA to percent) is left to Gemini using formulas in the evidence; check S01, S07, S08 and T07 in your run.
+* `SEMANTIC_MIN_COSINE = 0.20` is **not** calibrated: it only blocked 1 of 3 off-topic questions tested (`"Who won the cricket world cup?"`, `0.177`), while `T09` (`library`, `0.404`) and `S10` (`Dean (Academics)`, `0.396`) matched corpus words and were declined by Gemini instead.
 * Prediction questions ("Will I get condonation?") are declined with the standard message, as the brief specifies, rather than the sample's longer "I can't know that, but the rules are..." text.
 * Precedence parsing recognises the circulars' current wording ("replaces clause(s) X"); a differently worded circular would need a new pattern. Unnamed clauses are never overridden, even if a circular seems to contradict them.
 * The change-request guard is a small set of regex patterns; unusual phrasings fall through to Gemini's own `dont_know` rule.

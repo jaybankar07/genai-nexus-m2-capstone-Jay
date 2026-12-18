@@ -1,11 +1,10 @@
 # Experiments
 
-All numbers on this page were produced by `eval/evaluate.py` (commands shown) in the build sandbox.
+Experiments 1–4 below were produced in the build sandbox (**BM25 + clause look-up only**). The final section at the
+bottom records the live local runs with `all-MiniLM-L6-v2` (semantic and hybrid retrieval) and Gemini (`gemini-3.5-flash-lite`).
+
 **Important limits of what was measured**
 
-* The sandbox could not download `all-MiniLM-L6-v2` or reach the Gemini API. Every retrieval number
-  below is therefore **BM25 (+ clause look-up) only**. Semantic and hybrid retrieval, and every
-  answer-quality metric, are **not measured yet**. The tables for those are at the end, empty on purpose.
 * The question sets are tiny: 8 answerable questions in `eval/test_set.json` (written by me from the PDFs)
   plus the 8 answerable pack samples. One question is 6 percentage points. Treat 8/8 as "no failure found",
   not as "accurate".
@@ -84,11 +83,7 @@ already retrieves the fee table, this feature may be unnecessary (`--no-xref` sh
 | Retrieval latency, 400 searches (20 questions x 20) | median 0.46 ms, p95 0.71 ms, max 1.09 ms |
 | Whole `python ask.py` process, warm cache, BM25, no LLM call (3 runs) | 0.58 to 0.60 s |
 
-**Not measured yet (needs your machine):** embedding-model load time, embedding the 68 chunks (cold index with
-semantic search), semantic query latency, and Gemini latency. Cold and repeated-question latency will be dominated
-by those, not by the numbers above.
-
-## To fill in on your machine (needs internet + `GEMINI_API_KEY`)
+## Local live runs (`all-MiniLM-L6-v2` + Gemini `gemini-3.5-flash-lite`)
 
 ```
 python eval/evaluate.py --retrieval-only --samples --retriever bm25
@@ -109,13 +104,10 @@ python data/score.py data/questions/sample_questions.json results.json   # after
 Notes from local retrieval runs:
 - `semantic only` missed `S06` (`'9:30 AM to 12:30 PM'`), whereas BM25 and hybrid got `8/8`.
 - `hybrid --no-xref` still missed `S01` (`'Rs 1,25,000'`), so cross-reference expansion remains necessary even with hybrid retrieval.
-- `max_cosine` check for `SEMANTIC_MIN_COSINE = 0.20`: off-topic `"Who won the cricket world cup?"` scored `0.177` (`lex=False`, blocked before LLM); `T09` (`library`) and `S10` (`Dean (Academics)`) scored `0.404` and `0.396` (`lex=True`, rely on Gemini `dont_know=true`); answerable `T01`–`T08` ranged from `0.422` to `0.700`.
+- `SEMANTIC_MIN_COSINE = 0.20` is **not** calibrated: it only blocked 1 of 3 off-topic questions tested (`"Who won the cricket world cup?"` at `0.177`, `lex=False`), while `T09` (`library`, `0.404`, `lex=True`) and `S10` (`Dean (Academics)`, `0.396`, `lex=True`) matched corpus words and were stopped by Gemini instead (`answerable T01–T08` ranged from `0.422` to `0.700`).
 
 | full pipeline (hybrid + Gemini `gemini-3.5-flash-lite`) | result |
 |---|---|
 | independent set: correct / citation any / citation all / false declines / declined when required | **8/8** / **8/8** / **8/8** / **0/8** / **2/2** (precedence-tagged: **3/3**) |
 | `score.py` on the 10 samples | **50.0 / 50** (correct answers 30.0/30, right sources 10.0/10, knows when to say no 10.0/10) |
 | hybrid retrieval latency / end-to-end ask() latency | retrieval median 20.9 ms (indep) / 20.6 ms (samples); end-to-end median 1,053 ms, max 2,279 ms |
-
-Keep or revert each feature according to these results. If semantic or hybrid does not beat BM25, report that here.
-`SEMANTIC_MIN_COSINE = 0.20` in `helpdesk/config.py` is an **uncalibrated guess**: check it against a few out-of-scope questions.
