@@ -40,6 +40,7 @@ class Chunk:
         return asdict(self)
 
 
+# Function to build the context header line for a chunk
 def _context_line(p: Page, section: str, clause: str) -> str:
     bits = [p.doc_title + (f" ({p.doc_date})" if p.doc_date else "")]
     if section:
@@ -49,17 +50,20 @@ def _context_line(p: Page, section: str, clause: str) -> str:
     return " | ".join(bits)
 
 
+# Function to construct a Chunk object with metadata
 def _make(p: Page, n: int, section: str, clause: str, kind: str, body: str) -> Chunk:
     text = f"{_context_line(p, section, clause)}\n{body.strip()}"
     return Chunk(id=f"{p.doc}#p{p.page}-{n}", doc=p.doc, page=p.page, doc_date=p.doc_date,
                  doc_title=p.doc_title, section=section, clause=clause, kind=kind, text=text)
 
 
+# Function to detect circular sign-off lines
 def _is_signature(lines: list[str]) -> bool:
     """Sign-off block of a circular: a few short lines, none of them a sentence."""
     return all(len(ln) < 60 and not ln.endswith(".") for ln in lines)
 
 
+# Function to split one page into structure-aware chunks
 def chunk_page_structured(p: Page, section: str = "") -> tuple[list[Chunk], str]:
     """Chunk one page. `section` is the heading in force at the top of the page (it can continue
     from the previous page); the heading in force at the bottom is returned for the next page."""
@@ -140,6 +144,7 @@ def chunk_page_structured(p: Page, section: str = "") -> tuple[list[Chunk], str]
     return chunks, section
 
 
+# Function to split one page into fixed-size character chunks (baseline)
 def chunk_page_fixed(p: Page) -> list[Chunk]:
     """Baseline: arbitrary fixed-size character windows with overlap (ignores structure)."""
     size, overlap = config.FIXED_CHUNK_CHARS, config.FIXED_CHUNK_OVERLAP
@@ -155,6 +160,7 @@ def chunk_page_fixed(p: Page) -> list[Chunk]:
     return out
 
 
+# Function to chunk all loaded pages using the selected strategy
 def chunk_pages(pages: list[Page], strategy: str | None = None) -> list[Chunk]:
     strategy = strategy or config.CHUNKING_STRATEGY
     out: list[Chunk] = []

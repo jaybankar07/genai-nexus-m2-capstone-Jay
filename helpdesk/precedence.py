@@ -42,6 +42,7 @@ class PrecedenceMap:
         self.replaced_by_circular_chunk: dict[str, list[Supersession]] = {}
         self._build(chunks)
 
+    # Function to find which base document a circular amends
     def _target_doc(self, circular_chunks: list[Chunk], all_chunks: list[Chunk]) -> str | None:
         """Which document does this circular amend? Resolved from the 'Academic Regulations R2024' text."""
         for c in circular_chunks:
@@ -52,6 +53,7 @@ class PrecedenceMap:
                         return other.doc
         return None
 
+    # Function to build the supersession map from circular text and dates
     def _build(self, chunks: list[Chunk]) -> None:
         by_doc: dict[str, list[Chunk]] = {}
         for c in chunks:
@@ -74,10 +76,12 @@ class PrecedenceMap:
                         self.rules.setdefault((target, clause), []).append(s)
                         self.replaced_by_circular_chunk.setdefault(c.id, []).append(s)
 
+    # Function to check if a clause chunk has been superseded
     def status(self, chunk: Chunk) -> Supersession | None:
         """Supersession record for a clause chunk, if a newer circular replaced it."""
         found = self.rules.get((chunk.doc, chunk.clause))
         return found[-1] if found else None   # latest rule wins if several circulars name it
 
+    # Function to list clauses amended by a circular chunk
     def amended_clauses(self, circular_chunk: Chunk) -> list[Supersession]:
         return self.replaced_by_circular_chunk.get(circular_chunk.id, [])

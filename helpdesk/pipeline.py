@@ -27,15 +27,18 @@ _CHANGE_PATTERNS = [
 ]
 
 
+# Function to build the standard public response dictionary
 def response(answer: str, sources: list[dict] | None = None, dont_know: bool = False) -> dict:
     """The one place that builds the public response schema."""
     return {"answer": answer, "sources": sources or [], "dont_know": dont_know}
 
 
+# Function to build a safe decline response
 def dont_know(answer: str = config.DONT_KNOW_ANSWER) -> dict:
     return response(answer, [], True)
 
 
+# Function to check if the question asks to change, waive, or approve something
 def is_change_request(question: str) -> bool:
     return any(p.search(question) for p in _CHANGE_PATTERNS)
 
@@ -52,6 +55,7 @@ class Engine:
         self.last: dict = {}          # diagnostics of the most recent question
 
     # ---- steps --------------------------------------------------------------------------
+    # Function to check if retrieval found relevant evidence before calling the LLM
     def evidence_is_relevant(self, result: SearchResult) -> bool:
         """Cheap gate before any LLM call: is there any real match for the question?"""
         if not result.hits:
@@ -62,6 +66,7 @@ class Engine:
             return True
         return result.max_cosine is not None and result.max_cosine >= config.SEMANTIC_MIN_COSINE
 
+    # Function to attach precedence labels and pull in replacing circulars
     def assemble_evidence(self, hits: list[Hit]) -> list[tuple[Hit, str | None]]:
         """Add precedence context: for a replaced clause pull in the circular that replaced it, and for a
         circular pull in the clause it replaces. Returns (hit, status label) pairs, capped in size."""
@@ -94,12 +99,14 @@ class Engine:
             out.append((h, label))
         return out
 
+    # Function to convert retrieved hits into numbered EvidenceBlock objects
     @staticmethod
     def to_blocks(evidence: list[tuple[Hit, str | None]]) -> list[EvidenceBlock]:
         return [EvidenceBlock(id=f"E{i}", doc=h.chunk.doc, page=h.chunk.page, date=h.chunk.doc_date,
                               location=h.chunk.clause or h.chunk.kind, status=label, text=h.chunk.text)
                 for i, (h, label) in enumerate(evidence, 1)]
 
+    # Function to map cited evidence IDs back to verified (doc, page) sources
     @staticmethod
     def validated_sources(ids: list[str], blocks: list[EvidenceBlock]) -> list[dict]:
         """Map cited evidence IDs to real (doc, page). Fully superseded blocks are not cited as support."""
@@ -115,6 +122,7 @@ class Engine:
         return out
 
     # ---- main ---------------------------------------------------------------------------
+    # Function to run the full end-to-end RAG pipeline for one question
     def ask(self, question) -> dict:
         t0 = time.perf_counter()
         self.last = {}
@@ -153,6 +161,7 @@ class Engine:
 _engine: Engine | None = None
 
 
+# Function to lazily initialize and return the singleton Engine instance
 def get_engine() -> Engine:
     global _engine
     if _engine is None:
@@ -160,6 +169,7 @@ def get_engine() -> Engine:
     return _engine
 
 
+# Public entry point function to answer a student question safely
 def ask(question) -> dict:
     """Public entry point. Always returns {"answer": str, "sources": [{"doc","page"}], "dont_know": bool}."""
     try:

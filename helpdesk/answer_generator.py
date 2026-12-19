@@ -71,6 +71,7 @@ class EvidenceBlock:
     text: str
 
 
+# Function to build the grounded prompt with numbered evidence blocks
 def build_prompt(question: str, blocks: list[EvidenceBlock]) -> str:
     parts = [f"QUESTION:\n{question}\n", "EVIDENCE (the only information you may use):"]
     for b in blocks:
@@ -80,6 +81,7 @@ def build_prompt(question: str, blocks: list[EvidenceBlock]) -> str:
     return "\n\n".join(parts)
 
 
+# Function to parse and validate the JSON response from Gemini
 def parse_response(raw: str, valid_ids: set[str]) -> dict:
     """Validate the model output. Raises AnswerError when it cannot be trusted."""
     text = raw.strip()
@@ -104,6 +106,7 @@ class GeminiAnswerer:
         self.model = model or config.GEMINI_MODEL
         self.last_latency_ms = 0.0
 
+    # Function to initialize or return the Gemini API client
     def _get_client(self):
         if self._client is None:
             if not config.GEMINI_API_KEY:
@@ -112,6 +115,7 @@ class GeminiAnswerer:
             self._client = genai.Client(api_key=config.GEMINI_API_KEY)
         return self._client
 
+    # Function to call the Gemini API with retries and JSON schema enforcement
     def _call(self, prompt: str) -> str:
         client = self._get_client()
         from google.genai import types
@@ -134,6 +138,7 @@ class GeminiAnswerer:
         # the message never includes the API key
         raise AnswerError(f"Gemini request failed after {config.LLM_MAX_RETRIES} attempts: {type(last).__name__}")
 
+    # Function to generate and validate an answer from evidence blocks
     def generate(self, question: str, blocks: list[EvidenceBlock]) -> dict:
         prompt = build_prompt(question, blocks)
         valid = {b.id for b in blocks}

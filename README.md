@@ -126,7 +126,7 @@ Metrics are plain k/n counts: hit@K, evidence complete, answer correct, citation
 Service errors (e.g. no API key) get no credit. Answer matching is string-based like `score.py`, so it can mark a correct paraphrase wrong: read the printed answers too.
 
 ## 15. Actual experimental results
-Measured (sandbox BM25 + local hybrid/Gemini; see `eval/experiments.md` for tables, commands and caveats):
+Measured (BM25 baseline + local hybrid/Gemini; see `eval/experiments.md` for tables, commands and caveats):
 * structure-aware chunking keeps **3/3** tables whole vs **2/3** for fixed-size; retrieval metrics were equal on this small corpus, so no accuracy gain is claimed for it.
 * cross-reference expansion: evidence-complete **15/16 -> 16/16** (one question; possible over-fitting, flagged).
 * BM25 tuning and bigrams: no effect (negative result).

@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 
+# Function to run a batch of questions from a JSON file and save results
 def main(argv: list[str]) -> int:
     if len(argv) != 3:
         print("Usage: python run_questions.py <questions.json> <results.json>", file=sys.stderr)

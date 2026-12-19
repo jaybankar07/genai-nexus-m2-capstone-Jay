@@ -42,10 +42,12 @@ class Page:
     warnings: list[str] = field(default_factory=list)
 
 
+# Function to find all PDF files in the data folder
 def discover_pdfs(data_dir: Path) -> list[Path]:
     return sorted(p for p in Path(data_dir).rglob("*.pdf") if p.is_file())
 
 
+# Function to compute a hash of all PDF files for cache validation
 def pdf_fingerprint(paths: list[Path]) -> str:
     """Hash of file names + bytes: changes whenever any source PDF changes."""
     h = hashlib.sha256()
@@ -55,6 +57,7 @@ def pdf_fingerprint(paths: list[Path]) -> str:
     return h.hexdigest()
 
 
+# Function to extract the document issue or approval date from text
 def parse_doc_date(text: str) -> str | None:
     """Find the document's own date (issue / approval / circular date) in its text."""
     for m in _DATE_CUES.finditer(text):
@@ -68,10 +71,12 @@ def parse_doc_date(text: str) -> str | None:
     return None
 
 
+# Function to check if a line is repeated page boilerplate
 def _is_boilerplate(line: str) -> bool:
     return any(p.search(line.strip()) for p in _BOILERPLATE)
 
 
+# Function to extract page text and tables in reading order
 def _page_text(page: "pymupdf.Page") -> str:
     """Page text in reading order, with each table rendered as one marked block."""
     tables = []
@@ -95,6 +100,7 @@ def _page_text(page: "pymupdf.Page") -> str:
     return "\n\n".join(t for _, t in items)   # blank line = paragraph (PDF block) boundary
 
 
+# Function to load one PDF into per-page records
 def load_pdf(path: Path) -> list[Page]:
     """Extract one PDF into per-page records. Failures yield a warning, never an exception."""
     try:
@@ -123,6 +129,7 @@ def load_pdf(path: Path) -> list[Page]:
     return pages
 
 
+# Function to load all discovered PDFs from the data folder
 def load_all(data_dir: Path) -> list[Page]:
     pages: list[Page] = []
     for p in discover_pdfs(data_dir):

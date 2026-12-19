@@ -28,6 +28,7 @@ tell please get got have has had not no yes say says said much many""".split())
 _TOKEN = re.compile(r"\d+(?:[.,]\d+)*|[a-z]+")
 
 
+# Function to normalize numbers and stem English words
 def _stem(t: str) -> str:
     if t[0].isdigit():
         return t.replace(",", "")                 # 1,25,000 -> 125000
@@ -37,12 +38,14 @@ def _stem(t: str) -> str:
     return t
 
 
+# Function to tokenize and stem text into search terms
 def tokenize(text: str, keep_stop: bool = False) -> list[str]:
     toks = [_stem(t) for t in _TOKEN.findall(text.lower())]
     return toks if keep_stop else [t for t in toks if t not in _STOP]
 
 
 # --------------------------------------------------------------------------- fusion
+# Function to combine ranked lists using Reciprocal Rank Fusion (RRF)
 def rrf(rankings: list[list[int]], k: int = config.RRF_K) -> dict[int, float]:
     """Reciprocal Rank Fusion: score(d) = sum over rankers of 1 / (k + rank(d)), rank starting at 1."""
     scores: dict[int, float] = {}
@@ -61,6 +64,7 @@ _BARE_NUM = re.compile(r"(?<![\d.])(\d{1,2}\.\d{1,2})(?![\d.]*\d)")
 _NOT_A_CLAUSE_CUE = re.compile(r"\b(?:cgpa|sgpa|gpa|rs|inr|marks?|score|percent|percentage|grade)\b[^.?!]{0,12}$", re.I)
 
 
+# Function to extract explicit or bare clause and item references from a question
 def clause_refs(question: str, known: set[str] | None = None) -> tuple[list[str], list[str]]:
     """Clause/item references in a question. A bare number ("9.3", "what is 2.2?") counts only if it is a real
     clause id (`known`) and is not preceded by CGPA / Rs / marks style words ("my CGPA is 8.2")."""
@@ -133,11 +137,13 @@ class Retriever:
         self.timings["total_init_s"] = time.perf_counter() - t0
 
     # ----- caching ---------------------------------------------------------------------
+    # Function to compute the cache key from PDF bytes and chunking config
     def _chunk_key(self, paths: list[Path]) -> str:
         cfg = json.dumps([config.CHUNKER_VERSION, self.strategy, config.FIXED_CHUNK_CHARS,
                           config.FIXED_CHUNK_OVERLAP])
         return hashlib.sha256((pdf_fingerprint(paths) + cfg).encode()).hexdigest()
 
+    # Function to load chunks from cache or build them from PDFs
     def _load_chunks(self) -> list[Chunk]:
         paths = discover_pdfs(self.data_dir)
         if not paths:
@@ -161,6 +167,7 @@ class Retriever:
                                   encoding="utf-8")
         return chunks
 
+    # Function to lazy-load the sentence-transformer embedding model
     def _get_encoder(self):
         if self._encoder is None:
             try:
@@ -171,6 +178,7 @@ class Retriever:
                 return None
         return self._encoder
 
+    # Function to load chunk embeddings from cache or compute them
     def _load_embeddings(self) -> np.ndarray | None:
         model_name = getattr(self._encoder, "name", None) or config.EMBEDDING_MODEL
         key = hashlib.sha256((self._key + model_name).encode()).hexdigest()
@@ -195,6 +203,7 @@ class Retriever:
         return m
 
     # ----- search ----------------------------------------------------------------------
+    # Function to detect document filename hints in the question
     def _doc_hint(self, question: str) -> set[str]:
         """Docs whose file-name words appear in the question (e.g. 'regulations', 'fee')."""
         q = set(tokenize(question))
@@ -205,6 +214,7 @@ class Retriever:
                 hinted.add(doc)
         return hinted
 
+    # Function to find exact chunk indices matching clause or item references
     def _clause_hits(self, question: str) -> list[int]:
         clauses, items = clause_refs(question, {c.clause for c in self.chunks if c.kind == 'clause'})
         if not clauses and not items:
@@ -215,6 +225,7 @@ class Retriever:
         narrowed = [i for i in idx if self.chunks[i].doc in hint]
         return narrowed or idx
 
+    # Function to expand retrieved hits with cross-referenced sections or clauses
     def _cross_references(self, hits: list[Hit]) -> list[Hit]:
         """Follow pointers written in the documents themselves (capped by config.MAX_XREF):
           * forward:  a hit that says "(clause 2.2)" -> that clause in the same document;
@@ -242,6 +253,7 @@ class Retriever:
                     add(c, "xref")
         return extra
 
+    # Function to run hybrid search (clause lookup + BM25 + semantic + RRF)
     def search(self, question: str, top_k: int | None = None) -> SearchResult:
         t0 = time.perf_counter()
         top_k = top_k or config.TOP_K

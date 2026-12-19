@@ -5,6 +5,7 @@ import sys
 import time
 
 
+# Function to parse CLI arguments, run one question, and print the answer
 def main() -> int:
     parser = argparse.ArgumentParser(description="Campus Student Help Desk (NFIT)")
     parser.add_argument("question", help="your question, in quotes")

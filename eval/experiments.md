@@ -1,6 +1,6 @@
 # Experiments
 
-Experiments 1–4 below were produced in the build sandbox (**BM25 + clause look-up only**). The final section at the
+Experiments 1–4 below were produced offline (**BM25 + clause look-up only**). The final section at the
 bottom records the live local runs with `all-MiniLM-L6-v2` (semantic and hybrid retrieval) and Gemini (`gemini-3.5-flash-lite`).
 
 **Important limits of what was measured**
@@ -74,7 +74,7 @@ and I designed the feature after diagnosing that exact question, so it may be ov
 fixes a documented, explainable link and the cost is small. Re-check it with hybrid retrieval: if the semantic leg
 already retrieves the fee table, this feature may be unnecessary (`--no-xref` shows the difference).
 
-## Performance (sandbox, BM25 only, no LLM)
+## Performance (BM25 only, no LLM)
 
 | measurement | result |
 |---|---|

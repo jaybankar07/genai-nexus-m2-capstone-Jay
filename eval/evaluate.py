@@ -28,10 +28,12 @@ sys.path.insert(0, str(ROOT))
 from helpdesk import config  # noqa: E402
 
 
+# Function to normalize numbers and text for string comparison
 def norm(t: str) -> str:
     return re.sub(r"(?<=\d),(?=\d)", "", str(t).lower())          # same normalisation as the pack's score.py
 
 
+# Function to evaluate retrieval hit@K and evidence completeness
 def retrieval_eval(engine, items, k):
     rows = []
     for it in items:
@@ -50,6 +52,7 @@ def retrieval_eval(engine, items, k):
     return rows
 
 
+# Function to evaluate end-to-end answer accuracy, citations, and declines
 def answer_eval(items):
     from helpdesk import pipeline
     rows = []
@@ -74,6 +77,7 @@ def answer_eval(items):
     return rows
 
 
+# Function to check how many PDF tables remain whole in a single chunk
 def table_integrity(strategy):
     """How many of the PDF tables survive chunking whole, i.e. all rows inside one chunk with their heading?"""
     from helpdesk.chunking import chunk_pages
@@ -92,11 +96,13 @@ def table_integrity(strategy):
     return whole, total
 
 
+# Function to format a boolean metric as a k/n string
 def frac(rows, key):
     vals = [r[key] for r in rows if key in r]
     return f"{sum(bool(v) for v in vals)}/{len(vals)}"
 
 
+# Function to parse evaluation CLI flags and run the selected benchmarks
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test-set", default=str(ROOT / "eval/test_set.json"))
